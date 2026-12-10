@@ -1,0 +1,113 @@
+{
+  "description": "Scoring rules for Solana Pool Watch Agent. Edit thresholds here without changing code.",
+  "enrichment": {
+    "low_gt_score_penalty": -10,
+    "low_holders_penalty": -5,
+    "min_gt_score": 30,
+    "min_holders": 10,
+    "top10_concentration_hard": 0.8,
+    "top10_concentration_hard_penalty": -30,
+    "top10_concentration_warn": 0.5,
+    "top10_concentration_warn_penalty": -20
+  },
+  "hard_fails": {
+    "max_fdv_liquidity_ratio": 100,
+    "max_price_drop_pct_24h": -90,
+    "min_liquidity_usd": 1000,
+    "zero_volume_max_age_hours": 1
+  },
+  "scoring": {
+    "buy_sell_balance": {
+      "balanced_max": 0.6,
+      "balanced_min": 0.4,
+      "balanced_points": 10,
+      "loose_max": 0.7,
+      "loose_min": 0.3,
+      "loose_points": 5,
+      "sell_dominated_max_buy_share": 0.2,
+      "sell_dominated_penalty": -10
+    },
+    "fdv_liquidity_ratio": {
+      "elevated_max": 50,
+      "elevated_penalty": -5,
+      "healthy_max": 10,
+      "healthy_points": 5
+    },
+    "liquidity_tiers": [
+      {
+        "min_usd": 100000,
+        "points": 25
+      },
+      {
+        "min_usd": 20000,
+        "points": 18
+      },
+      {
+        "min_usd": 5000,
+        "points": 10
+      },
+      {
+        "min_usd": 1000,
+        "points": 4
+      },
+      {
+        "min_usd": 0,
+        "points": 0
+      }
+    ],
+    "pool_age": {
+      "min_age_hours_for_volume_expectation": 1
+    },
+    "price_change_24h": {
+      "extreme_gain_pct": 1000,
+      "extreme_gain_penalty": -10,
+      "healthy_gain_max_pct": 500,
+      "healthy_gain_min_pct": 0,
+      "healthy_gain_points": 5,
+      "moderate_drop_pct": -20,
+      "moderate_drop_penalty": -7,
+      "strong_drop_pct": -50,
+      "strong_drop_penalty": -15,
+      "slight_dip_penalty": -2
+    },
+    "transaction_activity": {
+      "half_points": 2,
+      "min_tx_24h_for_half_points": 10,
+      "min_tx_24h_for_points": 50,
+      "points": 5
+    },
+    "volume24h_tiers": [
+      {
+        "min_usd": 50000,
+        "points": 20
+      },
+      {
+        "min_usd": 10000,
+        "points": 15
+      },
+      {
+        "min_usd": 1000,
+        "points": 8
+      },
+      {
+        "min_usd": 1,
+        "points": 3
+      },
+      {
+        "min_usd": 0,
+        "points": 0
+      }
+    ],
+    "turnover": {
+      "high_min": 0.5,
+      "high_points": 8,
+      "moderate_min": 0.2,
+      "moderate_points": 4
+    }
+  },
+  "verdict_thresholds": {
+    "pass": 70,
+    "watch": 40
+  },
+  "version": 1
+}
