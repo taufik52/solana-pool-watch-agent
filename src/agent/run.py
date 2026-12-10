@@ -32,19 +32,34 @@ def cmd_scan(args: argparse.Namespace) -> int:
     rules = scoring.load_rules()
 
     # --- Discovery --------------------------------------------------------
+    # A page that still fails after retries is recorded and skipped — the
+    # scan keeps the pages that did load instead of aborting with nothing
+    # (keyless new_pools 401s persistently on some pages, observed 10 Dec
+    # 2026). Only a scan with zero successful pages aborts.
     all_pools: list[dict] = []
-    try:
-        for page in range(1, args.pages + 1):
+    page_errors: list[dict] = []
+    for page in range(1, args.pages + 1):
+        try:
             page_pools = coingecko.fetch_new_pools(page=page)
-            print(f"Page {page}: {len(page_pools)} new pools.")
-            all_pools.extend(page_pools)
-    except coingecko.CoinGeckoError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        print("Scan aborted: no briefing written. Check connectivity / rate limits and retry.", file=sys.stderr)
-        return 1
+        except coingecko.CoinGeckoError as exc:
+            page_errors.append({"page": page, "error": str(exc)})
+            print(f"Warning: page {page} failed after retries: {exc}", file=sys.stderr)
+            continue
+        print(f"Page {page}: {len(page_pools)} new pools.")
+        all_pools.extend(page_pools)
     if not all_pools:
+        if page_errors:
+            for err in page_errors:
+                print(f"ERROR: page {err['page']}: {err['error']}", file=sys.stderr)
+            print("Scan aborted: no pages loaded, no briefing written. "
+                  "Check connectivity / rate limits and retry.", file=sys.stderr)
+            return 1
         print("No pools returned by the CoinGecko API for these pages.")
         return 0
+    if page_errors:
+        failed = ", ".join(str(e["page"]) for e in page_errors)
+        print(f"Warning: {len(page_errors)} page(s) failed ({failed}); "
+              f"briefing covers the {len(all_pools)} pools from the pages that loaded.")
 
     # --- Enrichment (Tier B, only with a key and --enrich) ----------------
     enrichment_enabled = bool(args.enrich and coingecko.has_api_key())
@@ -90,6 +105,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
         wallet_address=wallet_address, holdings=holdings,
         flagged_holdings=flagged, wallet_error=wallet_error,
         enrichment_enabled=enrichment_enabled, pages_scanned=args.pages,
+        page_errors=page_errors,
     )
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d-%H%M")
     base = os.path.join(out_dir, f"brief-{stamp}")

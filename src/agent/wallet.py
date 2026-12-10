@@ -7,6 +7,7 @@ No signing, no transactions, no private keys — read-only by design.
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -42,8 +43,13 @@ def fetch_holdings(wallet_address: str, timeout: int = 30) -> list[dict]:
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise WalletError(f"Solana RPC HTTP {exc.code}: {exc.read().decode('utf-8', errors='replace')[:300]}") from exc
-    except urllib.error.URLError as exc:
-        raise WalletError(f"Network error reaching Solana RPC ({exc.reason}).") from exc
+    except (urllib.error.URLError, http.client.HTTPException) as exc:
+        # NB: http.client.RemoteDisconnected (and other HTTPException subclasses)
+        # escape urllib unwrapped — without this the scan dies with a bare
+        # traceback instead of the graceful WalletError path in run.py.
+        raise WalletError(f"Network error reaching Solana RPC ({exc}).") from exc
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise WalletError(f"Solana RPC returned an unreadable response: {exc}") from exc
     if body.get("error"):
         raise WalletError(f"Solana RPC error: {body['error']}")
     holdings: list[dict] = []

@@ -61,12 +61,18 @@ python3 -m agent.run dashboard
 
 If the network fails or CoinGecko rate-limits the request, the scan exits with a
 clear error message and writes no briefing — it never crashes with a bare traceback.
+If only *some* pages fail, the scan still writes a briefing from the pages that
+loaded, and records the failed pages and their errors under "Data notes"
+(`data_notes` in the JSON). Only a scan where zero pages load aborts without a
+briefing.
 
 > Note (observed 10 Dec 2026): the keyless `new_pools` endpoint intermittently
-> returns HTTP 401 ("Requests without API key are not allowed for this endpoint")
-> on the first call, then succeeds on retry. The scanner retries once after a
-> short wait; if it still fails, set `COINGECKO_API_KEY` (free demo key from
-> CoinGecko) and run again.
+> returns HTTP 401 ("Requests without API key are not allowed for this endpoint"),
+> especially on page 2, and the 401 can persist for minutes. The scanner retries
+> each page up to 3 times with backoff (3s, 10s, 30s; HTTP 429 honours the
+> `Retry-After` value when the server sends one). If a page still fails, the
+> scan keeps the other pages — re-run later to pick up the missing page, or set
+> `COINGECKO_API_KEY` (free demo key from CoinGecko) and run again.
 
 ## How CoinGecko API is used
 
@@ -81,7 +87,8 @@ with `Accept: application/json`. No API key is required for the core flow (Tier 
 
 When no key is set, enrichment is skipped and each briefing says so explicitly.
 Rate limits (HTTP 429) are reported with the `Retry-After` value instead of
-crashing; the scan retries once after a short wait.
+crashing; the scan retries each page up to 3 times with backoff (3s, 10s, 30s)
+and honours `Retry-After` on 429s.
 
 ## How Solana is used
 

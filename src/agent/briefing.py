@@ -16,6 +16,7 @@ def build_briefing(
     wallet_error: str | None = None,
     enrichment_enabled: bool = False,
     pages_scanned: int = 1,
+    page_errors: list[dict] | None = None,
 ) -> dict:
     summary = {
         "total_pools": len(scored_pools),
@@ -24,13 +25,19 @@ def build_briefing(
         "avoid": sum(1 for p in scored_pools if p["verdict"] == "AVOID"),
         "alerts": len(alerts),
     }
+    page_errors = list(page_errors or [])
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "pages_scanned": pages_scanned,
+        "pages_succeeded": pages_scanned - len({e["page"] for e in page_errors}),
         "enrichment_enabled": enrichment_enabled,
         "summary": summary,
         "alerts": alerts,
         "pools": scored_pools,
+        # Data notes: one entry per page that failed to load even after
+        # retries (e.g. persistent keyless 401 on page 2). The briefing is
+        # still written from the pages that succeeded — see run.py.
+        "data_notes": page_errors,
         "wallet_watch": {
             "address": wallet_address,
             "holdings": holdings or [],
@@ -48,6 +55,22 @@ def render_markdown(briefing: dict) -> str:
         "",
         f"Generated: {briefing['generated_at']} (UTC) | Pages scanned: {briefing['pages_scanned']}",
         f"Enrichment (Tier B): {'enabled' if briefing['enrichment_enabled'] else 'disabled — no COINGECKO_API_KEY set; token info / top-holder checks skipped.'}",
+        "",
+        "## Data notes",
+        "",
+    ]
+    notes = briefing.get("data_notes") or []
+    if notes:
+        for n in notes:
+            lines.append(f"- Page {n['page']} failed to load: {n['error']}")
+        lines.append("")
+        lines.append(
+            "This briefing covers only the pages that loaded successfully; "
+            "re-run the scan to pick up the missing pages."
+        )
+    else:
+        lines.append("All requested pages loaded successfully.")
+    lines += [
         "",
         "## Summary",
         "",
