@@ -7,6 +7,16 @@ scores their risk, and writes structured research briefings. Built with Python 3
 > Paper-only: this agent only reads public data. It never connects a wallet,
 > never signs anything, never sends a transaction, and never trades.
 
+## Screenshots
+
+Dashboard generated from a live scan (10 Dec 2026, 40 pools: 0 PASS / 5 WATCH / 35 AVOID):
+
+![Dashboard summary](screenshots/dashboard-top.png)
+
+Pool table with per-pool verdict, score and scoring reasons:
+
+![Dashboard pool table](screenshots/dashboard-table.png)
+
 ## What was built
 
 Built 10–15 December 2026 during the Long Tail hackathon (CoinGecko API × Superteam Earn),
